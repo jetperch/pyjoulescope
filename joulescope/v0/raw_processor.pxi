@@ -82,6 +82,10 @@ cdef void cal_init(js_stream_buffer_calibration_s * self):
 ctypedef void (*raw_processor_cbk_fn)(object user_data, float cal_i, float cal_v, uint8_t bits)
 
 
+cdef void _raw_processor_process_bulk_cbk(object user_data, float cal_i, float cal_v, uint8_t bits):
+    (<RawProcessor> user_data)._process_bulk_cbk(cal_i, cal_v, bits)
+
+
 cdef class RawProcessor:
     # FIFO circular buffer for current range change filtering
     cdef float d_cal[_SUPPRESS_SAMPLES_MAX][2]  # as i, v
@@ -449,7 +453,7 @@ cdef class RawProcessor:
         cdef uint16_t raw_v
 
         tmp_cbk_fn, tmp_user_data = self._cbk_fn, self._cbk_user_data
-        self.callback_set(<raw_processor_cbk_fn> self._process_bulk_cbk, self)
+        self.callback_set(_raw_processor_process_bulk_cbk, self)
 
         self.bulk_index = 0
         self.bulk_length = <uint32_t> (len(raw) // 2)
