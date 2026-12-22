@@ -60,7 +60,7 @@ cdef class DownsamplingStreamBuffer:
         self._downsample_m = input_sampling_frequency / self._output_sampling_frequency
         if input_sampling_frequency:
             self._stream_buffer = StreamBuffer(STREAM_BUFFER_DURATION, reductions, input_sampling_frequency)
-            self._stream_buffer.process_stats_callback_set(<stream_buffer_process_fn> self._stream_buffer_process_cbk, <void *> self)
+            self._stream_buffer.process_stats_callback_set(self._stream_buffer_process_cbk, <void *> self)
         reduction_step = int(np.prod(reductions))
         length = int(duration * output_sampling_frequency)
         length = ((length + reduction_step - 1) // reduction_step) * reduction_step
@@ -77,7 +77,7 @@ cdef class DownsamplingStreamBuffer:
         if input_sampling_frequency:
             decimator = DECIMATORS[self._output_sampling_frequency]
             self._filter_fir = FilterFir(decimator, width=3)
-            self._filter_fir.c_callback_set(<filter_fir_cbk> self._filter_fir_cbk, <void *> self)
+            self._filter_fir.c_callback_set(self._filter_fir_cbk, <void *> self)
         self.reset()
 
     def __len__(self):
@@ -226,7 +226,7 @@ cdef class DownsamplingStreamBuffer:
         self._filter_fir.c_process(self._input_dbl, 3)  # todo _DS_NP_LENGTH_C
 
     @staticmethod
-    cdef void _filter_fir_cbk(void * user_data, const double * y, uint32_t y_length):
+    cdef void _filter_fir_cbk(void * user_data, const double * y, uint32_t y_length) noexcept:
         cdef DownsamplingStreamBuffer self = <object> user_data
         cdef ds_value_s * v = &self._buffer_ptr[self._process_idx]
         v.current = <float> y[0]

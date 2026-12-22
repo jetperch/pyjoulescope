@@ -424,6 +424,17 @@ cdef class UsbBulkProcessor:
 ctypedef void (*stream_buffer_process_fn)(void * user_data, float cal_i, float cal_v, uint8_t bits)
 
 
+cdef void _stream_buffer_process_samples_cbk(object user_data,
+                                             const uint16_t *data, size_t length,
+                                             uint8_t voltage_range):
+    (<StreamBuffer> user_data)._process_samples(data, length, voltage_range)
+
+
+cdef void _stream_buffer_process_stats_cbk(object user_data,
+                                           float cal_i, float cal_v, uint8_t bits):
+    (<StreamBuffer> user_data)._process_stats(cal_i, cal_v, bits)
+
+
 cdef class StreamBuffer:
     """Efficient real-time Joulescope data buffering.
 
@@ -471,9 +482,9 @@ cdef class StreamBuffer:
             log.warning('not enough memory: reducing duration from %s to %s', duration, duration_fit)
             duration = duration_fit
         self._usb_bulk_processor = UsbBulkProcessor()
-        self._usb_bulk_processor.callback_set(<usb_bulk_data_processor_cbk_fn> self._process_samples, self)
+        self._usb_bulk_processor.callback_set(_stream_buffer_process_samples_cbk, self)
         self._raw_processor = RawProcessor()
-        self._raw_processor.callback_set(<raw_processor_cbk_fn> self._process_stats, self)
+        self._raw_processor.callback_set(_stream_buffer_process_stats_cbk, self)
         self._process_stats_cbk_fn = NULL
         self._process_stats_cbk_user_data = NULL
         cdef uint32_t r_samples = 1
